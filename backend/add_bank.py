@@ -11,6 +11,7 @@ Example:
 
 import sys
 import shutil
+import re
 from pathlib import Path
 import cv2
 import numpy as np
@@ -22,6 +23,11 @@ from main import auto_detect_roi
 def add_bank_template(bank_id: str, template_path: str):
     """Add a new bank template and auto-configure ROI."""
     
+    # 0. Sanitize bank_id to prevent path traversal
+    if not re.match(r"^[a-zA-Z0-9_\-]+$", bank_id):
+        print(f"❌ Error: Invalid bank_id '{bank_id}'. Only alphanumeric characters, underscores, and hyphens are allowed.")
+        return False
+
     template_path = Path(template_path)
     if not template_path.exists():
         print(f"❌ Error: Template file '{template_path}' not found")
@@ -70,6 +76,10 @@ def add_bank_template(bank_id: str, template_path: str):
 
 def visualize_roi(img: np.ndarray, roi_config: dict, bank_id: str):
     """Draw ROI regions on the template image and display it."""
+    # Sanitize bank_id for defense-in-depth
+    if not re.match(r"^[a-zA-Z0-9_\-]+$", bank_id):
+        raise ValueError(f"Invalid bank_id: {bank_id}")
+
     h, w = img.shape[:2]
     display = img.copy()
     
