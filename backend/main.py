@@ -332,7 +332,7 @@ def list_templates():
 
 
 @app.post("/configure-auto/{bank_id}")
-async def auto_configure_template(bank_id: str, file: UploadFile = File(...)):
+def auto_configure_template(bank_id: str, file: UploadFile = File(...)):
     """
     Automatically detect and return ROI configuration for a new bank template.
     
@@ -354,7 +354,7 @@ async def auto_configure_template(bank_id: str, file: UploadFile = File(...)):
     JSON with detected ROI configuration and preview coordinates
     """
     # Decode uploaded file
-    contents = await file.read()
+    contents = file.file.read()
     filename = (file.filename or "").lower()
     
     try:
@@ -447,7 +447,7 @@ async def save_roi_config(bank_id: str, roi_config: dict):
 
 
 @app.post("/authenticate/{bank_id}")
-async def authenticate_document(bank_id: str, file: UploadFile = File(...)):  # ✅ async
+def authenticate_document(bank_id: str, file: UploadFile = File(...)):
     """
     Authenticate a bank document against the template for `bank_id`.
 
@@ -478,7 +478,7 @@ async def authenticate_document(bank_id: str, file: UploadFile = File(...)):  # 
         )
 
     # ── 2. Decode uploaded file ───────────────────────────────────────────
-    contents = await file.read()                   # ✅ async read
+    contents = file.file.read()
     filename = (file.filename or "").lower()
 
     try:
