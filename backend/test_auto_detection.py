@@ -65,8 +65,8 @@ def test_auto_detection():
             x2 = int(w * roi_config['amount']['x2'])
             print(f"     pixels: y[{y1}, {y2}] x[{x1}, {x2}]")
             
-            # Generate code snippet
-            print(f"\n   📝 Config to add to ROI_CONFIGS:")
+            # Generate JSON snippet
+            print(f"\n   📝 Config to add to roi_configs.json:")
             print(f'   "{bank_id}": {{')
             print(f'       "header": {roi_config["header"]},')
             print(f'       "amount": {roi_config["amount"]},')

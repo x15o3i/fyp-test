@@ -48,8 +48,8 @@ def add_bank_template(bank_id: str, template_path: str):
     print(f"   Header: {roi_config['header']}")
     print(f"   Amount: {roi_config['amount']}")
     
-    # 3. Generate code to add to ROI_CONFIGS
-    print(f"\n📝 Add this to ROI_CONFIGS in main.py:")
+    # 3. Generate JSON to add to roi_configs.json
+    print(f"\n📝 Add this to roi_configs.json:")
     print(f"    \"{bank_id}\": {{")
     print(f"        \"header\": {roi_config['header']},")
     print(f"        \"amount\": {roi_config['amount']},")

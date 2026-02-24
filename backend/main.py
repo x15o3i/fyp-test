@@ -4,6 +4,7 @@ from skimage.metrics import structural_similarity as ssim
 import numpy as np
 import cv2
 import os
+import json
 import contextlib
 from pathlib import Path
 from typing import Optional
@@ -19,22 +20,36 @@ ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000").split(",
 # Each file should be named <bank-id>.jpeg  (e.g. kuda.jpeg, gtb.jpeg)
 TEMPLATE_DIR = Path(os.getenv("TEMPLATE_DIR", "templates"))
 
+# Path to ROI configuration file
+ROI_CONFIG_FILE = Path("roi_configs.json")
+
+def load_roi_configs() -> dict[str, dict]:
+    """Load ROI configurations from the JSON file."""
+    if not ROI_CONFIG_FILE.exists():
+        print(f"Warning: ROI config file '{ROI_CONFIG_FILE}' not found. Starting with empty config.")
+        return {}
+    try:
+        with open(ROI_CONFIG_FILE, "r") as f:
+            return json.load(f)
+    except json.JSONDecodeError as e:
+        print(f"Error decoding '{ROI_CONFIG_FILE}': {e}. Starting with empty config.")
+        return {}
+    except Exception as e:
+        print(f"Error reading '{ROI_CONFIG_FILE}': {e}. Starting with empty config.")
+        return {}
+
+def save_roi_configs_to_file(configs: dict[str, dict]) -> None:
+    """Save ROI configurations to the JSON file."""
+    try:
+        with open(ROI_CONFIG_FILE, "w") as f:
+            json.dump(configs, f, indent=4)
+        print(f"ROI configs saved to '{ROI_CONFIG_FILE}'")
+    except Exception as e:
+        print(f"Error saving to '{ROI_CONFIG_FILE}': {e}")
+
 # Regions of Interest — relative coordinates (0.0–1.0) per bank template.
-# Add a new entry here whenever you onboard a new bank.
-ROI_CONFIGS: dict[str, dict] = {
-    "kuda": {
-        "header": {"y1": 0.00, "y2": 0.12, "x1": 0.00, "x2": 1.00},
-        "amount": {"y1": 0.18, "y2": 0.23, "x1": 0.30, "x2": 0.70},
-    },
-    "opay": {
-        "header": {"y1": 0.00, "y2": 0.12, "x1": 0.00, "x2": 1.00},
-        "amount": {"y1": 0.18, "y2": 0.25, "x1": 0.25, "x2": 0.75},
-    },
-    # "gtb": {
-    #     "header": {"y1": 0.00, "y2": 0.10, "x1": 0.00, "x2": 1.00},
-    #     "amount": {"y1": 0.20, "y2": 0.26, "x1": 0.25, "x2": 0.75},
-    # },
-}
+# Loaded from external file.
+ROI_CONFIGS: dict[str, dict] = load_roi_configs()
 
 # Detection thresholds
 HEADER_SSIM_THRESHOLD = 0.90       # below → header tampered
@@ -389,7 +404,7 @@ async def auto_configure_template(bank_id: str, file: UploadFile = File(...)):
             f"1. Review the detected regions",
             f"2. Test with POST /authenticate/{bank_id} using a sample document",
             f"3. If good, save the template to templates/{bank_id}.jpeg",
-            f"4. Add the ROI config to ROI_CONFIGS in main.py (or use /save-config endpoint)"
+            f"4. Add the ROI config to roi_configs.json (or use /save-config endpoint)"
         ]
     }
 
@@ -397,9 +412,7 @@ async def auto_configure_template(bank_id: str, file: UploadFile = File(...)):
 @app.post("/save-config/{bank_id}")
 async def save_roi_config(bank_id: str, roi_config: dict):
     """
-    Save ROI configuration for a bank to the ROI_CONFIGS dictionary.
-    
-    ⚠️ WARNING: This modifies the main.py file!
+    Save ROI configuration for a bank to the ROI_CONFIGS dictionary and roi_configs.json file.
     
     Parameters
     ----------
@@ -434,14 +447,14 @@ async def save_roi_config(bank_id: str, roi_config: dict):
     # Add to runtime registry
     ROI_CONFIGS[bank_id] = roi_config
     
-    # Note: To persist across restarts, you would need to modify main.py
-    # For now, this just updates the runtime dictionary
+    # Persist to file
+    save_roi_configs_to_file(ROI_CONFIGS)
     
     return {
         "bank_id": bank_id,
         "message": f"ROI configuration saved successfully for '{bank_id}'",
         "config": roi_config,
-        "note": "⚠️ This config is saved in memory. To persist across restarts, add it to ROI_CONFIGS in main.py",
+        "note": "✅ Config saved to roi_configs.json",
         "all_configs": {k: v for k, v in ROI_CONFIGS.items()}
     }
 
